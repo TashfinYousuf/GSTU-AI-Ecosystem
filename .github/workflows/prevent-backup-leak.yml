@@ -1,0 +1,25 @@
+name: Prevent Sensitive Backup & Secret Commits
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-backups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject tracked backups and user data exports
+        run: |
+          set -euo pipefail
+          BAD="$(git ls-files 'backups/**' '**/user_profiles.json' '**/messages.json' '**/*.sql' '**/*.dump')"
+          if [ -n "$BAD" ]; then
+            echo "::error::Tracked backup or user data export detected:"
+            echo "$BAD"
+            exit 1
+          fi
+          echo "OK: no tracked backup exports detected."
